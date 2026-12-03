@@ -30,7 +30,7 @@ final class PdoRetoRepository implements RetoRepository
 
     /** Reto publicado en el grupo vigente del alumno, con su envío (si existe). */
     private const SELECT_ALUMNO =
-        "SELECT r.*, ag.fkGrupo, e.pkEnvioReto, e.estado AS envio_estado, e.motivo, e.comentario, e.enviado_en, e.revisado_en,
+        "SELECT r.*, ag.fkGrupo, e.pkEnvioReto, e.estado AS envio_estado, e.foto_url AS envio_foto, e.motivo, e.comentario, e.enviado_en, e.revisado_en,
                 d.nombre AS docente_nombre, d.apellido AS docente_apellido
            FROM alumno_grupo ag
            JOIN reto_grupo rg ON rg.fkGrupo = ag.fkGrupo
@@ -148,10 +148,10 @@ final class PdoRetoRepository implements RetoRepository
     public function revisar(int $id, string $estado, ?string $motivo, int $revisorId): bool
     {
         $consulta = $this->pdo->prepare(
-            "UPDATE envios_reto SET estado = ?, motivo = ?, foto_url = NULL, revisado_en = ?, fkRevisor = ?
+            "UPDATE envios_reto SET estado = ?, motivo = ?, foto_url = IF(? = 'validado', NULL, foto_url), revisado_en = ?, fkRevisor = ?
               WHERE pkEnvioReto = ? AND estado = 'por_validar'"
         );
-        $consulta->execute([$estado, $motivo, Fecha::ahoraBd(), $revisorId, $id]);
+        $consulta->execute([$estado, $motivo, $estado, Fecha::ahoraBd(), $revisorId, $id]);
         return $consulta->rowCount() > 0;
     }
 

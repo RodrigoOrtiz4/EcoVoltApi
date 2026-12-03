@@ -50,7 +50,8 @@ interface RetoRepository
     public function envio(int $id): ?array;
 
     /**
-     * Valida o rechaza un envío que sigue por validar (y quita su foto).
+     * Valida o rechaza un envío que sigue por validar. Al validarlo quita su foto; el rechazado
+     * la conserva para que el docente vea qué rechazó, hasta que el alumno lo reenvíe.
      * @return bool false si ya no estaba por validar
      */
     public function revisar(int $id, string $estado, ?string $motivo, int $revisorId): bool;
@@ -63,9 +64,9 @@ interface RetoRepository
     /** @return list<array> retos publicados en el grupo vigente del alumno, con su envío */
     public function delAlumno(int $alumnoId): array;
 
-    /** Reto publicado en el grupo vigente del alumno (con fkGrupo y su envío), o null. */
+    /** Reto publicado en el grupo vigente del alumno (con fkGrupo y su envío, envio_foto incluida), o null. */
     public function paraAlumno(int $retoId, int $alumnoId): ?array;
 
-    /** Crea el envío o, si estaba rechazado, lo vuelve a poner por validar. Devuelve su id. */
+    /** Crea el envío o, si estaba rechazado, lo vuelve a poner por validar con la foto nueva. Devuelve su id. */
     public function enviar(int $retoId, int $alumnoId, int $grupoId, ?string $comentario, ?string $foto): int;
 }

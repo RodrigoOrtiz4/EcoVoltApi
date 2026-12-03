@@ -27,7 +27,8 @@ use App\Support\Transaccion;
  *   - El ALUMNO envía el reto con una foto de evidencia (obligatoria desde el 03/12/2026) y un
  *     comentario opcional. El docente lo
  *     valida (ahí se dan los puntos, una sola vez) o lo rechaza con un motivo; uno rechazado
- *     se puede volver a enviar. La foto se borra al revisarlo (privacidad de los alumnos).
+ *     se puede volver a enviar. La foto se borra al validarlo (privacidad de los alumnos); la de
+ *     uno rechazado se queda para que el docente vea qué rechazó y se borra cuando se reenvía.
  *   - Avisos (y push): reto nuevo y resultado de la revisión al alumno; retos por validar
  *     al docente (uno por grupo mientras haya pendientes).
  */
@@ -202,7 +203,7 @@ final class RetoService
         if (!$this->retos->revisar($id, 'rechazado', $motivo, $docente->id)) {
             throw ApiException::conflicto('ENVIO_REVISADO', 'Este envío ya se había revisado.');
         }
-        $this->fotos->borrar($envio['foto_url']);
+        // La foto se queda: el docente puede volver a ver qué rechazó. Se borra cuando el alumno lo reenvía.
         $this->avisarAlumno($envio, 'reto_rechazado', 'Revisa tu reto',
             '«' . $envio['reto_titulo'] . '» no se validó: ' . $motivo . ' Puedes enviarlo otra vez.', 'reto-rechazado:' . $id . ':' . $envio['veces']);
         $this->despejarAvisoDocente($docente, $envio['fkGrupo']);
@@ -285,6 +286,8 @@ final class RetoService
             $this->fotos->borrar($foto);
             throw $e;
         }
+        // Al reenviar un rechazado, la foto anterior ya no se usa.
+        $this->fotos->borrar($reto['envio_foto'] ?? null);
         $this->avisarDocente($reto, (int) $reto['fkGrupo']);
         return $this->retoAlumno($this->retos->paraAlumno($retoId, $alumno->id));
     }

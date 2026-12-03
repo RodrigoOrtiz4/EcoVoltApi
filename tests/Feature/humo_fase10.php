@@ -167,19 +167,26 @@ try {
     $r = llamar('POST', "/envios-reto/{$conFoto['id']}/rechazar", ['motivo' => 'no'], $docente);
     comprobar('Rechazar sin motivo suficiente -> 422', $r['estado'] === 422, $r);
     $r = llamar('POST', "/envios-reto/{$conFoto['id']}/rechazar", ['motivo' => 'La foto no muestra el salón.'], $docente);
-    comprobar('Rechazar con motivo', $r['estado'] === 200 && datos($r)['envio']['estado'] === 'rechazado' && datos($r)['envio']['tieneFoto'] === false, $r);
+    comprobar('Rechazar con motivo (la foto se queda)', $r['estado'] === 200 && datos($r)['envio']['estado'] === 'rechazado' && datos($r)['envio']['tieneFoto'] === true, $r);
     $r = llamar('GET', "/envios-reto/{$conFoto['id']}/foto", null, $docente);
-    comprobar('La foto se borró al revisarlo -> 404', $r['estado'] === 404, $r);
+    comprobar('El docente sigue viendo la foto del rechazado', $r['estado'] === 200 && str_starts_with($r['tipo'], 'image/png'), $r);
+    $fotosRetos = dirname(__DIR__, 2) . '/storage/app/fotos/';
+    $fotoVieja = (string) $pdo->query("SELECT foto_url FROM envios_reto WHERE pkEnvioReto = {$conFoto['id']}")->fetchColumn();
     $mio = miReto($alumno, $retoId);
     comprobar('El alumno ve el motivo y puede reenviar', $mio['estado'] === 'rechazado' && $mio['motivo'] === 'La foto no muestra el salón.' && $mio['puedeEnviar'] === true);
     $avisoRechazo = (int) $pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'reto_rechazado' AND clave_unica LIKE 'reto-rechazado:{$conFoto['id']}:%'")->fetchColumn();
     comprobar('Aviso de rechazo al alumno', $avisoRechazo === 1);
     $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => FOTO], $alumno);
     comprobar('Reenvía el rechazado', $r['estado'] === 201 && datos($r)['reto']['estado'] === 'por_validar', $r);
+    $fotoNueva = (string) $pdo->query("SELECT foto_url FROM envios_reto WHERE pkEnvioReto = {$conFoto['id']}")->fetchColumn();
+    comprobar('Al reenviar se borra la foto anterior y queda la nueva', $fotoVieja !== '' && $fotoNueva !== $fotoVieja
+        && !is_file($fotosRetos . $fotoVieja) && is_file($fotosRetos . $fotoNueva));
 
     $antes = $puntosDe($alumno);
     $r = llamar('POST', "/envios-reto/{$conFoto['id']}/validar", null, $docente);
     comprobar('Validar uno: se dan 10 puntos', $r['estado'] === 200 && datos($r)['envio']['estado'] === 'validado' && $puntosDe($alumno) === $antes + 10, $r);
+    clearstatcache(); // is_file ya vio ese archivo antes de validarlo
+    comprobar('Al validarlo se borra la foto', datos($r)['envio']['tieneFoto'] === false && !is_file($fotosRetos . $fotoNueva), $r);
     $r = llamar('POST', "/envios-reto/{$conFoto['id']}/validar", null, $docente);
     comprobar('Validarlo otra vez -> 409', $r['estado'] === 409 && codigo($r) === 'ENVIO_REVISADO', $r);
     $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => FOTO], $alumno);
