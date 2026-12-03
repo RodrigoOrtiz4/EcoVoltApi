@@ -19,7 +19,7 @@ require dirname(__DIR__, 2) . '/bootstrap/app.php';
 
 $base = rtrim($argv[1] ?? 'http://localhost:8080/EcoVolt/api/v1', '/');
 $contrasena = 'EcoMbrq#1628'; // cuentas de prueba de database/README.md
-$demo = dirname(__DIR__, 3) . '/database/seeders/demo_aprendizaje.php';
+$demo = dirname(__DIR__, 2) . '/database/seeders/demo_aprendizaje.php';
 $fallas = 0;
 $total = 0;
 
@@ -136,7 +136,7 @@ try {
     $r = llamar('PUT', "/sesiones/{$sesionId}", ['titulo' => 'Apaga la luz', 'resumen' => 'Lo que hacemos al salir.',
         'bloques' => [['tipo' => 'imagen', 'imagen' => str_repeat('a', 32) . '.jpg']]], $docente);
     comprobar('Imagen que no se subió -> 422', $r['estado'] === 422 && isset($r['json']['error']['campos']['bloques']), $r);
-    $png = base64_encode((string) file_get_contents(dirname(__DIR__, 3) . '/database/seeders/demo/reto_luz_natural.jpg'));
+    $png = base64_encode((string) file_get_contents(dirname(__DIR__, 2) . '/database/seeders/demo/reto_luz_natural.jpg'));
     $r = llamar('POST', "/sesiones/{$sesionId}/imagenes", ['imagenBase64' => $png], $docente);
     $imagen = (string) (datos($r)['imagen'] ?? '');
     comprobar('Subir una imagen para un bloque', $r['estado'] === 201 && preg_match('/^[a-f0-9]{32}\.jpg$/', $imagen) === 1, $r);

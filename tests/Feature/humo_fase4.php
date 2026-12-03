@@ -19,7 +19,7 @@ $base = rtrim($argv[1] ?? 'http://localhost:8080/EcoVolt/api/v1', '/');
 require dirname(__DIR__, 2) . '/bootstrap/app.php';
 
 $contrasena = 'EcoMbrq#1628'; // cuentas de prueba de database/README.md
-$demo = dirname(__DIR__, 3) . '/database/seeders/demo_medidor.php';
+$demo = dirname(__DIR__, 2) . '/database/seeders/demo_medidor.php';
 $fallas = 0;
 $total = 0;
 

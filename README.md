@@ -21,6 +21,7 @@ api/
 │   ├── Repositories/         acceso a MariaDB con PDO
 │   ├── Services/             reglas de negocio
 │   └── Support/              Config, Correo, CorreosCuenta, TokenGoogle, Fecha...
+├── database/                esquema, migraciones, catálogos e instalador (ver database/README.md)
 ├── bootstrap/app.php         autocarga (App\X\Y -> app/X/Y.php), .env y zona horaria
 ├── public/index.php          única entrada web (Apache manda todo aquí)
 ├── routes/
