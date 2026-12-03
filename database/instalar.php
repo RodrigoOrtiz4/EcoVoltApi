@@ -13,7 +13,9 @@ declare(strict_types=1);
  *   seeders/*.sql       catálogos (tipos de equipo, precios de tarifa): siempre
  *   seeders/demo/*.sql  escuela de demostración con cuentas de prueba: solo con APP_ENTORNO=desarrollo
  * Cada migración y semilla se registra en la tabla "migraciones" y no se vuelve a aplicar.
- * La conexión y APP_ENTORNO se toman de .env (sin APP_ENTORNO se trata como producción).
+ * La conexión y APP_ENTORNO se toman de .env o de las variables de entorno (sin APP_ENTORNO se trata como producción).
+ * La base se llama como diga DB_NOMBRE (en Railway suele ser "railway"); los "USE ecovolt" de los .sql
+ * se ajustan a ese nombre.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -34,9 +36,8 @@ if ($reiniciar && !$desarrollo) {
     exit(1);
 }
 
-if ($nombreBd !== 'ecovolt') {
-    // schema.sql crea y usa la base "ecovolt" de forma explícita.
-    fwrite(STDERR, "DB_NOMBRE debe ser 'ecovolt' (schema.sql usa ese nombre).\n");
+if (!preg_match('/^[A-Za-z0-9_]{1,64}$/', $nombreBd)) {
+    fwrite(STDERR, "DB_NOMBRE solo puede tener letras, números y guion bajo.\n");
     exit(1);
 }
 
@@ -63,10 +64,11 @@ if ($reiniciar) {
 
 $raiz = __DIR__;
 
+$pdo->exec('CREATE DATABASE IF NOT EXISTS `' . $nombreBd . '` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
+$pdo->exec('USE `' . $nombreBd . '`');
+
 echo "Aplicando schema.sql...\n";
 ejecutarArchivo($pdo, $raiz . '/schema.sql');
-
-$pdo->exec('USE `' . $nombreBd . '`');
 $pdo->exec(
     'CREATE TABLE IF NOT EXISTS migraciones (
         pkMigracion INT AUTO_INCREMENT PRIMARY KEY,
@@ -107,7 +109,6 @@ foreach ($carpetas as $carpeta) {
         }
         echo "  + {$clave}\n";
         ejecutarArchivo($pdo, $ruta);
-        $pdo->exec('USE `' . $nombreBd . '`');
         $registrar->execute([$clave]);
     }
 }
@@ -130,6 +131,10 @@ function ejecutarArchivo(PDO $pdo, string $ruta): void
     $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql); // BOM
 
     foreach (dividirSentencias($sql) as $sentencia) {
+        // Los .sql traen "CREATE DATABASE ecovolt" y "USE ecovolt": la base ya se eligió con DB_NOMBRE.
+        if (preg_match('/^(CREATE\s+DATABASE|USE)\s/i', $sentencia)) {
+            continue;
+        }
         try {
             $pdo->exec($sentencia);
         } catch (PDOException $e) {

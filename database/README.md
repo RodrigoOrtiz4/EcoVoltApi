@@ -25,7 +25,8 @@ Las carpetas siguen el orden de Laravel (30/11/2026): `migrations/` (cambios de 
 | `seeders/demo/001_escuela_demo.sql` | Solo desarrollo: institución de ejemplo, cuentas de prueba, áreas, 13 grupos, el curso de ejemplo (sin contenido) y umbrales. Antes era `seeders/001_datos_iniciales.sql`. |
 | `seeders/demo/002_curso_ejemplo.sql` | Solo desarrollo: contenido del curso de ejemplo (evaluación de 5 preguntas y 3 lecciones con bloques y su pregunta rápida). |
 | `seeders/demo/003_telefonos_demo.sql` | Solo desarrollo: teléfonos ficticios de las cuentas de prueba. |
-| `instalar.php` | Aplica todo en orden y registra lo aplicado en la tabla `migraciones`. |
+| `instalar.php` | Aplica todo en orden y registra lo aplicado en la tabla `migraciones`. La base se llama como diga `DB_NOMBRE` (los `USE ecovolt` de los `.sql` se ajustan solos). |
+| `cargar_upt.php` y `datos_upt/` | Opcional: datos de prueba de la Universidad Politécnica de Tulancingo (código `UPT-TUL`) con sus fotos. Solo con la base sin datos: `php database/cargar_upt.php`. |
 
 ## Instalar o actualizar
 

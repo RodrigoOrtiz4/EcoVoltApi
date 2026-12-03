@@ -86,17 +86,31 @@ final class Request
      * a la API desde su servidor, así que reenvían la IP del usuario en X-Forwarded-For.
      * Solo se le cree a quien está en PROXIES_CONFIABLES (misma computadora) o a quien
      * manda la clave CLAVE_PROXY en X-Clave-Proxy (web o Ktor en otro servidor, como Render).
+     * Detrás del proxy de un hosting (Railway), ENCABEZADO_IP=X-Real-IP indica de dónde tomar
+     * la IP de quien llama directo (la app de escritorio); si no, se vería la IP del proxy.
      *
      * @param array<string, string> $encabezados
      */
     private static function ipCliente(array $encabezados): string
     {
-        $remota = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        $remota = self::ipConexion($encabezados);
         if (empty($encabezados['x-forwarded-for']) || !self::esProxyConfiable($remota, $encabezados)) {
             return $remota;
         }
         $reenviada = trim(explode(',', $encabezados['x-forwarded-for'])[0]);
         return filter_var($reenviada, FILTER_VALIDATE_IP) !== false ? $reenviada : $remota;
+    }
+
+    /** @param array<string, string> $encabezados */
+    private static function ipConexion(array $encabezados): string
+    {
+        $remota = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        $encabezado = strtolower(Config::texto('ENCABEZADO_IP', ''));
+        if ($encabezado === '') {
+            return $remota;
+        }
+        $valor = trim($encabezados[$encabezado] ?? '');
+        return filter_var($valor, FILTER_VALIDATE_IP) !== false ? $valor : $remota;
     }
 
     /** @param array<string, string> $encabezados */

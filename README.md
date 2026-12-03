@@ -2,6 +2,8 @@
 
 Base local: `http://localhost:8080/EcoVolt/api/v1`
 
+Para publicarla en Railway (con la base, la web y el backend de la app), sigue [RAILWAY.md](RAILWAY.md). El `Dockerfile` sirve también para cualquier hosting con Docker; sin `.env`, la configuración se lee de las variables de entorno.
+
 ## Estructura (como Laravel, sin Laravel)
 
 PHP puro, sin framework ni Composer, con las carpetas ordenadas como en un proyecto de Laravel (30/11/2026). Las direcciones de la API no cambiaron, así que la web, el móvil y el escritorio siguen igual.
@@ -22,6 +24,7 @@ api/
 │   ├── Services/             reglas de negocio
 │   └── Support/              Config, Correo, CorreosCuenta, TokenGoogle, Fecha...
 ├── database/                esquema, migraciones, catálogos e instalador (ver database/README.md)
+├── docker/                  arranque y Apache del contenedor (Dockerfile en la raíz)
 ├── bootstrap/app.php         autocarga (App\X\Y -> app/X/Y.php), .env y zona horaria
 ├── public/index.php          única entrada web (Apache manda todo aquí)
 ├── routes/
@@ -94,7 +97,7 @@ Los análisis solo leen lo que guardó el escritorio en `lecturas` y `diagnostic
 
 ### Correos de aviso
 
-La API manda los correos (`Support/Correo.php`, SMTP con STARTTLS), así que salen igual si la acción vino de la web, la app o el escritorio. Las plantillas están en `Support/CorreosCuenta.php`. Son avisos: si el correo no sale, la acción queda hecha de todas formas y el error se registra. Nunca llevan contraseñas.
+La API manda los correos (`Support/Correo.php`: por la API de Brevo si está `CORREO_BREVO_CLAVE`, o por SMTP con STARTTLS), así que salen igual si la acción vino de la web, la app o el escritorio. Las plantillas están en `Support/CorreosCuenta.php`. Son avisos: si el correo no sale, la acción queda hecha de todas formas y el error se registra. Nunca llevan contraseñas.
 
 | Cuándo | Correo |
 |---|---|

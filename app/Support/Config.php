@@ -7,10 +7,11 @@ namespace App\Support;
 use RuntimeException;
 
 /**
- * Lee la configuración desde .env (formato CLAVE=valor).
+ * Lee la configuración desde .env (formato CLAVE=valor) o, si no hay .env,
+ * desde las variables de entorno del servidor (como en Railway o Docker).
  *
- * Las credenciales viven fuera del código y del repositorio; si falta el
- * archivo, la API no arranca y lo indica con claridad.
+ * Las credenciales viven fuera del código y del repositorio. Si una clave
+ * obligatoria no está en ninguno de los dos lugares, se indica con claridad.
  */
 final class Config
 {
@@ -24,10 +25,9 @@ final class Config
 
     public static function cargar(string $rutaEnv): void
     {
+        self::$cargado = true;
         if (!is_file($rutaEnv)) {
-            throw new RuntimeException(
-                "No se encontró el archivo de configuración: {$rutaEnv}."
-            );
+            return; // sin .env: todo se toma de las variables de entorno
         }
 
         $lineas = file($rutaEnv, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
@@ -43,7 +43,6 @@ final class Config
             }
             self::$valores[$clave] = $valor;
         }
-        self::$cargado = true;
     }
 
     public static function texto(string $clave, ?string $porDefecto = null): string
@@ -52,8 +51,12 @@ final class Config
         if (array_key_exists($clave, self::$valores)) {
             return self::$valores[$clave];
         }
+        $entorno = getenv($clave);
+        if ($entorno !== false) {
+            return trim($entorno);
+        }
         if ($porDefecto === null) {
-            throw new RuntimeException("Falta la clave de configuración {$clave} en .env.");
+            throw new RuntimeException("Falta la clave de configuración {$clave} en .env o en las variables de entorno.");
         }
         return $porDefecto;
     }

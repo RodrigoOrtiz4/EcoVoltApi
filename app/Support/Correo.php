@@ -7,14 +7,17 @@ namespace App\Support;
 use RuntimeException;
 
 /**
- * Envío de correos HTML por SMTP con STARTTLS (sin librerías externas).
+ * Envío de correos HTML (sin librerías externas), de dos formas:
  *
- * Configuración en .env:
- *   CORREO_SMTP_HOST, CORREO_SMTP_PUERTO (587), CORREO_SMTP_USUARIO,
- *   CORREO_SMTP_CONTRASENA, CORREO_REMITENTE_NOMBRE
+ *  1. API de Brevo por HTTPS, si está CORREO_BREVO_CLAVE. Para hostings que bloquean el
+ *     SMTP (Railway en sus planes Free, Trial y Hobby). Remitente: CORREO_REMITENTE, un
+ *     correo verificado en Brevo (Senders & IP > Senders).
+ *  2. SMTP con STARTTLS: CORREO_SMTP_HOST, CORREO_SMTP_PUERTO (587), CORREO_SMTP_USUARIO,
+ *     CORREO_SMTP_CONTRASENA.
+ *  En ambos, CORREO_REMITENTE_NOMBRE es el nombre que ve quien recibe (EcoVolt).
  *
- * Si CORREO_SMTP_HOST está vacío, en desarrollo el mensaje se guarda en
- * storage/app/correos/ como archivo .eml; en producción es un error de configuración.
+ * Si no hay ninguno, en desarrollo el mensaje se guarda en storage/app/correos/ como
+ * archivo .eml; en producción es un error de configuración.
  */
 final class Correo
 {
@@ -23,14 +26,20 @@ final class Correo
     /** @throws RuntimeException si falta el servidor SMTP en producción o si rechaza el envío */
     public static function enviar(string $para, string $asunto, string $html): void
     {
+        $nombre = Config::texto('CORREO_REMITENTE_NOMBRE', 'EcoVolt');
+        $claveBrevo = Config::texto('CORREO_BREVO_CLAVE', '');
+        if ($claveBrevo !== '') {
+            self::enviarBrevo($claveBrevo, Config::texto('CORREO_REMITENTE', ''), $nombre, $para, $asunto, $html);
+            return;
+        }
+
         $host = Config::texto('CORREO_SMTP_HOST', '');
         $remitente = Config::texto('CORREO_SMTP_USUARIO', 'no-responder@ecovolt.local');
-        $nombre = Config::texto('CORREO_REMITENTE_NOMBRE', 'EcoVolt');
         $mensaje = self::construir($remitente, $nombre, $para, $asunto, $html);
 
         if ($host === '') {
             if (!Config::esDesarrollo()) {
-                throw new RuntimeException('Falta CORREO_SMTP_HOST en .env: el correo no se envió.');
+                throw new RuntimeException('Falta CORREO_BREVO_CLAVE o CORREO_SMTP_HOST en la configuración: el correo no se envió.');
             }
             self::guardarLocal($para, $mensaje);
             return;
@@ -62,6 +71,39 @@ final class Correo
         }
         $archivo = $carpeta . '/' . gmdate('Ymd_His') . '_' . preg_replace('/[^a-z0-9._-]/i', '_', $para) . '.eml';
         file_put_contents($archivo, $mensaje);
+    }
+
+    private static function enviarBrevo(string $clave, string $remitente, string $nombre, string $para, string $asunto, string $html): void
+    {
+        if ($remitente === '') {
+            throw new RuntimeException('Falta CORREO_REMITENTE (el correo verificado en Brevo): el correo no se envió.');
+        }
+        $cuerpo = json_encode([
+            'sender'      => ['name' => $nombre, 'email' => $remitente],
+            'to'          => [['email' => $para]],
+            'subject'     => $asunto,
+            'htmlContent' => $html,
+        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $cuerpo,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json', 'api-key: ' . $clave],
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => self::TIEMPO_ESPERA,
+        ]);
+        $respuesta = curl_exec($ch);
+        $estado = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+        if ($respuesta === false) {
+            throw new RuntimeException("No se pudo conectar con Brevo: {$error}");
+        }
+        if ($estado < 200 || $estado >= 300) {
+            $detalle = json_decode((string) $respuesta, true)['message'] ?? 'sin detalle';
+            throw new RuntimeException("Brevo rechazó el correo (HTTP {$estado}): {$detalle}");
+        }
     }
 
     private static function enviarSmtp(string $host, int $puerto, string $usuario, string $contrasena, string $para, string $mensaje): void

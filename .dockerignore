@@ -1,0 +1,5 @@
+.git
+.env
+storage/app/*
+!storage/app/.gitkeep
+tests
