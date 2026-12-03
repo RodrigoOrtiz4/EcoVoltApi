@@ -82,21 +82,33 @@ final class Request
     }
 
     /**
-     * IP real de quien usa el sistema. La app web llama a la API desde el servidor,
-     * así que reenvía la IP del navegador en X-Forwarded-For; solo se le cree a los
-     * servidores listados en PROXIES_CONFIABLES.
+     * IP real de quien usa el sistema. La app web y el backend Ktor de la app móvil llaman
+     * a la API desde su servidor, así que reenvían la IP del usuario en X-Forwarded-For.
+     * Solo se le cree a quien está en PROXIES_CONFIABLES (misma computadora) o a quien
+     * manda la clave CLAVE_PROXY en X-Clave-Proxy (web o Ktor en otro servidor, como Render).
      *
      * @param array<string, string> $encabezados
      */
     private static function ipCliente(array $encabezados): string
     {
         $remota = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
-        $confiables = array_filter(array_map('trim', explode(',', Config::texto('PROXIES_CONFIABLES', ''))));
-        if (!in_array($remota, $confiables, true) || empty($encabezados['x-forwarded-for'])) {
+        if (empty($encabezados['x-forwarded-for']) || !self::esProxyConfiable($remota, $encabezados)) {
             return $remota;
         }
         $reenviada = trim(explode(',', $encabezados['x-forwarded-for'])[0]);
         return filter_var($reenviada, FILTER_VALIDATE_IP) !== false ? $reenviada : $remota;
+    }
+
+    /** @param array<string, string> $encabezados */
+    private static function esProxyConfiable(string $remota, array $encabezados): bool
+    {
+        $confiables = array_filter(array_map('trim', explode(',', Config::texto('PROXIES_CONFIABLES', ''))));
+        if (in_array($remota, $confiables, true)) {
+            return true;
+        }
+        $clave = Config::texto('CLAVE_PROXY', '');
+        $recibida = $encabezados['x-clave-proxy'] ?? '';
+        return strlen($clave) >= 32 && $recibida !== '' && hash_equals($clave, $recibida);
     }
 
     /**
