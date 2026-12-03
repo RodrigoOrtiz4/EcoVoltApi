@@ -40,6 +40,14 @@ Para borrar la base y crearla de cero (se pierden los datos):
 C:\xampp\php\php.exe database\instalar.php --reiniciar
 ```
 
+Para dejar la base **vacía** (también en producción, por ejemplo en Railway): borra todos los datos y las fotos de `storage/app/fotos`, y vuelve a crear las tablas con los catálogos, sin escuela de demostración. Antes pide escribir el nombre de la base; para no preguntar, `--confirmar=NOMBRE`.
+
+```powershell
+C:\xampp\php\php.exe database\instalar.php --vaciar
+```
+
+Después se registra la escuela desde el escritorio o se cargan otra vez los datos de la UPT (`php database/cargar_upt.php`).
+
 Para un cambio nuevo, crea `migrations/016_descripcion.sql` (o `seeders/001_...` si es un catálogo, `seeders/demo/004_...` si es de demostración). El instalador solo aplica los archivos que aún no están en la tabla `migraciones`.
 
 ### Desarrollo y producción

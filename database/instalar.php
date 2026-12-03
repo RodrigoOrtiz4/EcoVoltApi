@@ -8,6 +8,9 @@ declare(strict_types=1);
  * Uso (desde la carpeta del proyecto):
  *   C:\xampp\php\php.exe database\instalar.php              crea/actualiza la base
  *   C:\xampp\php\php.exe database\instalar.php --reiniciar  BORRA la base y la crea de cero (solo en desarrollo)
+ *   php database/instalar.php --vaciar                       BORRA la base y las fotos y la deja vacía, solo con
+ *                                                            tablas y catálogos (también en producción). Pide escribir
+ *                                                            el nombre de la base; sin preguntar: --confirmar=NOMBRE
  *
  * Orden: schema.sql  ->  migrations/*.sql  ->  seeders/*.sql  ->  seeders/demo/*.sql
  *   seeders/*.sql       catálogos (tipos de equipo, precios de tarifa): siempre
@@ -28,11 +31,19 @@ require dirname(__DIR__) . '/bootstrap/app.php';
 use App\Support\Config;
 
 $reiniciar = in_array('--reiniciar', $argv, true);
+$vaciar = in_array('--vaciar', $argv, true);
 $nombreBd = Config::texto('DB_NOMBRE');
 $desarrollo = Config::esDesarrollo();
+// Con --vaciar la base queda sin escuelas, también en desarrollo.
+$cargarDemo = $desarrollo && !$vaciar;
 
+if ($reiniciar && $vaciar) {
+    fwrite(STDERR, "Usa --reiniciar o --vaciar, no los dos.\n");
+    exit(1);
+}
 if ($reiniciar && !$desarrollo) {
-    fwrite(STDERR, "--reiniciar borra todos los datos y solo se permite con APP_ENTORNO=desarrollo en .env.\n");
+    fwrite(STDERR, "--reiniciar borra todos los datos y solo se permite con APP_ENTORNO=desarrollo en .env.\n"
+        . "Para dejar la base vacía (también en producción) usa --vaciar.\n");
     exit(1);
 }
 
@@ -55,11 +66,25 @@ try {
 }
 
 echo 'Servidor: ' . $pdo->query('SELECT VERSION()')->fetchColumn() . "\n";
-echo 'Entorno: ' . ($desarrollo ? 'desarrollo (con la escuela de demostración)' : 'producción (sin datos de demostración)') . "\n";
+echo 'Entorno: ' . ($desarrollo ? 'desarrollo' : 'producción')
+    . ($cargarDemo ? ' (con la escuela de demostración)' : ' (sin datos de demostración)') . "\n";
 
-if ($reiniciar) {
+if ($vaciar) {
+    $fotos = API_RAIZ . '/storage/app/fotos';
+    echo "\nATENCIÓN: se borrarán TODOS los datos de la base '{$nombreBd}' (escuelas, cuentas, lecturas, reportes,\n"
+        . "cursos...) y las fotos de {$fotos}. No se puede deshacer.\n";
+    if (!confirmado($argv, $nombreBd)) {
+        fwrite(STDERR, "No se borró nada: el nombre no coincide.\n");
+        exit(1);
+    }
+}
+
+if ($reiniciar || $vaciar) {
     echo "Borrando la base '{$nombreBd}'...\n";
     $pdo->exec("DROP DATABASE IF EXISTS `{$nombreBd}`");
+}
+if ($vaciar) {
+    echo '  ' . vaciarCarpeta(API_RAIZ . '/storage/app/fotos') . " fotos borradas.\n";
 }
 
 $raiz = __DIR__;
@@ -89,7 +114,7 @@ $nombresAnteriores = [
 ];
 
 $carpetas = ['migrations', 'seeders'];
-if ($desarrollo) {
+if ($cargarDemo) {
     $carpetas[] = 'seeders/demo';
 }
 
@@ -114,8 +139,45 @@ foreach ($carpetas as $carpeta) {
 }
 
 echo "Listo. Base '{$nombreBd}' instalada.\n";
-if (!$desarrollo) {
+if ($vaciar) {
+    echo "La base quedó vacía: registra la escuela desde el escritorio o carga los datos de prueba con\n"
+        . "  php database/cargar_upt.php\n";
+} elseif (!$cargarDemo) {
     echo "Sin datos de demostración: da de alta la institución y su administrador desde el escritorio.\n";
+}
+
+/** --vaciar: pide escribir el nombre de la base (o lo toma de --confirmar=NOMBRE). */
+function confirmado(array $argv, string $nombreBd): bool
+{
+    foreach ($argv as $argumento) {
+        if (str_starts_with($argumento, '--confirmar=')) {
+            return substr($argumento, strlen('--confirmar=')) === $nombreBd;
+        }
+    }
+    echo "Para confirmar, escribe el nombre de la base ({$nombreBd}): ";
+    $respuesta = fgets(STDIN);
+    return $respuesta !== false && trim($respuesta) === $nombreBd;
+}
+
+/** Borra el contenido de una carpeta (no la carpeta) y dice cuántos archivos quitó. */
+function vaciarCarpeta(string $carpeta): int
+{
+    if (!is_dir($carpeta)) {
+        return 0;
+    }
+    $borrados = 0;
+    $elementos = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($carpeta, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+    foreach ($elementos as $elemento) {
+        if ($elemento->isDir() && !$elemento->isLink()) {
+            rmdir($elemento->getPathname());
+        } elseif (unlink($elemento->getPathname())) {
+            $borrados++;
+        }
+    }
+    return $borrados;
 }
 
 /**

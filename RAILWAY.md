@@ -139,18 +139,31 @@ Si `CORREO_BREVO_CLAVE` tiene valor, se usa Brevo; si no, SMTP (`CORREO_SMTP_*`)
 Con la base recién instalada y sin datos:
 
 1. Instala la CLI de Railway: `npm install -g @railway/cli`.
-2. En una terminal: `railway login`, luego `railway link` (elige el proyecto) y `railway ssh` (elige el servicio `api`).
+2. En una terminal: `railway login`, luego `railway link` (elige el proyecto) y `railway ssh --service api`. En PowerShell, si dice que «la ejecución de scripts está deshabilitada», usa `railway.cmd` en lugar de `railway`.
 3. Dentro del contenedor:
 
    ```sh
+   cd /var/www/html
    php database/cargar_upt.php
+   chown -R www-data:www-data storage/app
    ```
 
-   Carga la Universidad Politécnica de Tulancingo (código de acceso `UPT-TUL`) y copia sus fotos al volumen. Si la base ya tiene alguna institución, no hace nada.
+   Carga la Universidad Politécnica de Tulancingo (código de acceso `UPT-TUL`) y copia sus fotos al volumen. Si la base ya tiene alguna institución, no hace nada. El `chown` hace falta porque las fotos se copian como `root` y Apache no podría leerlas.
 
 Después **cambia las contraseñas** de esas cuentas: todas usan la de las cuentas de prueba, que está publicada en el repositorio.
 
 Sin los datos de prueba, da de alta la institución y su administrador desde la app de escritorio.
+
+## 8. Vaciar la base
+
+Para empezar de cero (por ejemplo, para quitar los datos de prueba o una escuela registrada al probar), entra al contenedor como en el paso 7 y:
+
+```sh
+cd /var/www/html
+php database/instalar.php --vaciar
+```
+
+Pide escribir el nombre de la base para confirmar. Borra **todos** los datos y las fotos del volumen y deja las tablas con los catálogos, sin ninguna escuela; no se puede deshacer. Después puedes volver a cargar los datos de la UPT (paso 7) o registrar la escuela desde el escritorio.
 
 ## Resumen de claves que deben coincidir
 
