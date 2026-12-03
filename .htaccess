@@ -1,0 +1,7 @@
+# Todo lo que llega a /api se sirve desde public/ (como en Laravel): .env, app/, routes/ y storage/ no son accesibles.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(.*)$ public/$1 [L]

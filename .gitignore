@@ -1,0 +1,6 @@
+# Configuración de cada equipo (secretos): usar .env.example como plantilla
+.env
+
+# Archivos que genera la API al usarse (fotos subidas, correos de prueba, caché de llaves de Google)
+storage/app/*
+!storage/app/.gitkeep

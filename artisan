@@ -1,0 +1,35 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Línea de comandos de la API, al estilo de "php artisan" de Laravel (sin Laravel).
+ * Los comandos están en routes/console.php.
+ *
+ *   C:\xampp\php\php.exe api\artisan              lista los comandos
+ *   C:\xampp\php\php.exe api\artisan lecturas:recordar
+ */
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Solo desde la línea de comandos.');
+}
+
+require __DIR__ . '/bootstrap/app.php';
+
+$comandos = require API_RAIZ . '/routes/console.php';
+$nombre = $argv[1] ?? null;
+
+if ($nombre === null || !isset($comandos[$nombre])) {
+    if ($nombre !== null) {
+        fwrite(STDERR, "Comando desconocido: {$nombre}\n\n");
+    }
+    echo "Comandos disponibles:\n";
+    foreach (array_keys($comandos) as $c) {
+        echo "  {$c}\n";
+    }
+    exit($nombre === null ? 0 : 1);
+}
+
+$comandos[$nombre]();
