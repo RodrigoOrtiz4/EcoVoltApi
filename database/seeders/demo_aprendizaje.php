@@ -175,8 +175,8 @@ foreach ($perfiles as $grupoId => [$participa, $aciertoInicial, $aciertoFinal, $
         }
         foreach ($retoService->delAlumno($alumno)['retos'] as $reto) {
             if ($reto['puedeEnviar'] && $probabilidad($haceRetos)) {
-                $foto = $probabilidad(0.6) && isset(FOTOS_RETO[$reto['titulo']])
-                    ? base64_encode((string) file_get_contents(__DIR__ . '/demo/' . FOTOS_RETO[$reto['titulo']] . '.jpg')) : null;
+                // La foto es obligatoria: la del reto o, si no tiene una propia, la de luces apagadas
+                $foto = base64_encode((string) file_get_contents(__DIR__ . '/demo/' . (FOTOS_RETO[$reto['titulo']] ?? 'reto_luces_apagadas') . '.jpg'));
                 $retoService->enviar($alumno, $reto['id'], ['fotoBase64' => $foto, 'comentario' => $probabilidad(0.4) ? COMENTARIOS[mt_rand(0, count(COMENTARIOS) - 1)] : null]);
                 $retosCompletados++;
             }

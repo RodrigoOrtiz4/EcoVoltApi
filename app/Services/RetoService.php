@@ -24,7 +24,8 @@ use App\Support\Transaccion;
  *     Vuelve a borrador solo si nadie lo ha enviado. Cada reto nuevo empieza en blanco; los retos
  *     sin docente (los de antes de la migración 009) se conservan solo por los puntos ya dados.
  *   - Los puntos dependen del tipo: escuela 10, hogar 15.
- *   - El ALUMNO envía el reto (foto de evidencia opcional y un comentario). El docente lo
+ *   - El ALUMNO envía el reto con una foto de evidencia (obligatoria desde el 03/12/2026) y un
+ *     comentario opcional. El docente lo
  *     valida (ahí se dan los puntos, una sola vez) o lo rechaza con un motivo; uno rechazado
  *     se puede volver a enviar. La foto se borra al revisarlo (privacidad de los alumnos).
  *   - Avisos (y push): reto nuevo y resultado de la revisión al alumno; retos por validar
@@ -253,7 +254,7 @@ final class RetoService
         ];
     }
 
-    /** POST /mis-retos/{id}/envios  { comentario?, fotoBase64? } */
+    /** POST /mis-retos/{id}/envios  { fotoBase64, comentario? } */
     public function enviar(Usuario $alumno, int $retoId, array $entrada): array
     {
         $reto = $this->retos->paraAlumno($retoId, $alumno->id);
@@ -274,9 +275,10 @@ final class RetoService
             throw ApiException::validacion(['comentario' => 'El comentario debe tener como máximo 300 caracteres.']);
         }
         $base64 = $entrada['fotoBase64'] ?? null;
-        $foto = is_string($base64) && $base64 !== ''
-            ? $this->fotos->guardar($base64, 'retos', 'reto' . $retoId . '_alumno' . $alumno->id . '_' . bin2hex(random_bytes(4)))
-            : null;
+        if (!is_string($base64) || trim($base64) === '') {
+            throw ApiException::validacion(['fotoBase64' => 'Toma una foto de evidencia para enviar el reto.']);
+        }
+        $foto = $this->fotos->guardar($base64, 'retos', 'reto' . $retoId . '_alumno' . $alumno->id . '_' . bin2hex(random_bytes(4)));
         try {
             $this->retos->enviar($retoId, $alumno->id, (int) $reto['fkGrupo'], $comentario === '' ? null : $comentario, $foto);
         } catch (\Throwable $e) {

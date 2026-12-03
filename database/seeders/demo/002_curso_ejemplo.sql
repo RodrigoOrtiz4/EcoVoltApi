@@ -23,7 +23,7 @@ SET @evaluacion := (SELECT pkCuestionario FROM cuestionarios WHERE fkCurso = 1 A
 INSERT INTO preguntas (fkCuestionario, enunciado, tipo, orden) VALUES (@evaluacion, '¿Con qué unidad se mide la energía eléctrica que gastamos?', 'opcion_multiple', 1);
 SET @p := LAST_INSERT_ID();
 INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES
-    (@p, 'Kilowatts-hora (kWh)', TRUE), (@p, 'Litros', FALSE), (@p, 'Kilogramos', FALSE), (@p, 'Metros', FALSE);
+    (@p, 'Litros', FALSE), (@p, 'Kilogramos', FALSE), (@p, 'Kilowatts-hora (kWh)', TRUE), (@p, 'Metros', FALSE);
 
 INSERT INTO preguntas (fkCuestionario, enunciado, tipo, orden) VALUES (@evaluacion, 'Producir electricidad libera CO2 al aire, aunque no lo veamos.', 'verdadero_falso', 2);
 SET @p := LAST_INSERT_ID();
@@ -32,8 +32,8 @@ INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES (@p, 'Verd
 INSERT INTO preguntas (fkCuestionario, enunciado, tipo, orden) VALUES (@evaluacion, '¿Qué es el consumo fantasma?', 'opcion_multiple', 3);
 SET @p := LAST_INSERT_ID();
 INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES
-    (@p, 'La energía que gastan los aparatos aunque nadie los use', TRUE),
     (@p, 'La energía que se ahorra al apagar la luz', FALSE),
+    (@p, 'La energía que gastan los aparatos aunque nadie los use', TRUE),
     (@p, 'La energía de las pilas', FALSE);
 
 INSERT INTO preguntas (fkCuestionario, enunciado, tipo, orden) VALUES (@evaluacion, 'Un cargador conectado sin el celular no gasta nada.', 'verdadero_falso', 4);
@@ -43,7 +43,7 @@ INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES (@p, 'Verd
 INSERT INTO preguntas (fkCuestionario, enunciado, tipo, orden) VALUES (@evaluacion, '¿Qué tipo de lámpara gasta menos energía para dar la misma luz?', 'opcion_multiple', 5);
 SET @p := LAST_INSERT_ID();
 INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES
-    (@p, 'LED', TRUE), (@p, 'Incandescente', FALSE), (@p, 'Fluorescente', FALSE);
+    (@p, 'Incandescente', FALSE), (@p, 'Fluorescente', FALSE), (@p, 'LED', TRUE);
 
 -- ---------------------------------------------------------------- lección 1
 INSERT INTO sesiones (fkCurso, numero, titulo, resumen, bloques) VALUES (1, 1, '¿Qué es la electricidad?', 'La energía que mueve la escuela y tu casa.',
@@ -56,7 +56,7 @@ INSERT INTO cuestionarios (fkCurso, fkSesion, tipo) VALUES (NULL, @s, 'repaso');
 SET @q := LAST_INSERT_ID();
 INSERT INTO preguntas (fkCuestionario, enunciado, tipo, orden) VALUES (@q, '¿Cuál de estos aparatos usa electricidad?', 'opcion_multiple', 1);
 SET @p := LAST_INSERT_ID();
-INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES (@p, 'El proyector', TRUE), (@p, 'Un libro', FALSE), (@p, 'Una mochila', FALSE);
+INSERT INTO opciones_pregunta (fkPregunta, texto, es_correcta) VALUES (@p, 'Un libro', FALSE), (@p, 'El proyector', TRUE), (@p, 'Una mochila', FALSE);
 
 -- ---------------------------------------------------------------- lección 2
 INSERT INTO sesiones (fkCurso, numero, titulo, resumen, bloques) VALUES (1, 2, 'Cazadores de consumo fantasma', 'Aparatos que gastan aunque nadie los use.',

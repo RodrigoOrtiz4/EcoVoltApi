@@ -140,24 +140,26 @@ try {
     comprobar('El alumno no ve los retos del docente -> 403', $r['estado'] === 403, $r);
     $mio = miReto($alumno, $retoId);
     comprobar('El reto aparece en su app, pendiente y con quién lo publicó', $mio !== null && $mio['estado'] === 'pendiente' && $mio['puedeEnviar'] === true && $mio['docente'] !== '');
+    $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['comentario' => 'Sin foto.'], $alumno);
+    comprobar('Enviar sin foto -> 422 (la foto es obligatoria)', $r['estado'] === 422 && isset($r['json']['error']['campos']['fotoBase64']), $r);
     $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => base64_encode('no soy imagen')], $alumno);
     comprobar('Foto que no es imagen -> 422', $r['estado'] === 422 && isset($r['json']['error']['campos']['fotoBase64']), $r);
     $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => FOTO, 'comentario' => 'Apagué las luces del salón.'], $alumno);
     comprobar('Enviar con foto -> 201 por validar', $r['estado'] === 201 && datos($r)['reto']['estado'] === 'por_validar' && datos($r)['reto']['puedeEnviar'] === false, $r);
-    $r = llamar('POST', "/mis-retos/{$retoId}/envios", [], $alumno);
+    $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => FOTO], $alumno);
     comprobar('Mientras se revisa no se reenvía -> 409', $r['estado'] === 409 && codigo($r) === 'RETO_ENVIADO', $r);
-    $r = llamar('POST', "/mis-retos/{$retoId}/envios", [], $alumno2);
-    comprobar('Otro alumno lo envía sin foto', $r['estado'] === 201, $r);
+    $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => FOTO], $alumno2);
+    comprobar('Otro alumno lo envía', $r['estado'] === 201, $r);
     $avisos = (int) $pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'retos_por_validar' AND clave_unica = 'retos-validar:" . (int) $pdo->query("SELECT fkDocente FROM grupos WHERE pkGrupo = {$grupoId}")->fetchColumn() . ":{$grupoId}:'")->fetchColumn();
     comprobar('Un solo aviso al docente por grupo con pendientes', $avisos === 1);
 
     echo "\n== Validación ==\n";
     $r = llamar('GET', "/envios-reto?estado=por_validar&reto={$retoId}", null, $docente);
     $envios = datos($r) ?? [];
-    $conFoto = array_values(array_filter($envios, static fn ($e): bool => $e['tieneFoto']))[0] ?? null;
-    $sinFoto = array_values(array_filter($envios, static fn ($e): bool => !$e['tieneFoto']))[0] ?? null;
-    comprobar('El docente ve los 2 envíos por validar', $r['estado'] === 200 && count($envios) === 2 && $conFoto !== null && $sinFoto !== null
-        && $conFoto['comentario'] === 'Apagué las luces del salón.', $r);
+    $conFoto = array_values(array_filter($envios, static fn ($e): bool => $e['comentario'] === 'Apagué las luces del salón.'))[0] ?? null;
+    $otroEnvio = array_values(array_filter($envios, static fn ($e): bool => $e['comentario'] !== 'Apagué las luces del salón.'))[0] ?? null;
+    comprobar('El docente ve los 2 envíos por validar, los dos con foto', $r['estado'] === 200 && count($envios) === 2 && $conFoto !== null && $otroEnvio !== null
+        && $conFoto['tieneFoto'] && $otroEnvio['tieneFoto'], $r);
     $r = llamar('GET', '/envios-reto?estado=otro', null, $docente);
     comprobar('Estado inválido -> 422', $r['estado'] === 422, $r);
     $r = llamar('GET', "/envios-reto/{$conFoto['id']}/foto", null, $docente);
@@ -180,7 +182,7 @@ try {
     comprobar('Validar uno: se dan 10 puntos', $r['estado'] === 200 && datos($r)['envio']['estado'] === 'validado' && $puntosDe($alumno) === $antes + 10, $r);
     $r = llamar('POST', "/envios-reto/{$conFoto['id']}/validar", null, $docente);
     comprobar('Validarlo otra vez -> 409', $r['estado'] === 409 && codigo($r) === 'ENVIO_REVISADO', $r);
-    $r = llamar('POST', "/mis-retos/{$retoId}/envios", [], $alumno);
+    $r = llamar('POST', "/mis-retos/{$retoId}/envios", ['fotoBase64' => FOTO], $alumno);
     comprobar('Validado ya no se envía -> 409', $r['estado'] === 409 && codigo($r) === 'RETO_VALIDADO', $r);
     $avisoValidado = (int) $pdo->query("SELECT COUNT(*) FROM notificaciones WHERE tipo = 'reto_validado' AND clave_unica = 'reto-validado:{$conFoto['id']}'")->fetchColumn();
     comprobar('Aviso de validado al alumno', $avisoValidado === 1);
@@ -188,7 +190,7 @@ try {
     $antes2 = $puntosDe($alumno2);
     $r = llamar('POST', '/envios-reto/validar', ['envios' => []], $docente);
     comprobar('Validar varios sin elegir -> 422', $r['estado'] === 422, $r);
-    $r = llamar('POST', '/envios-reto/validar', ['envios' => [$conFoto['id'], $sinFoto['id'], 999999]], $docente);
+    $r = llamar('POST', '/envios-reto/validar', ['envios' => [$conFoto['id'], $otroEnvio['id'], 999999]], $docente);
     comprobar('"Validar todos": valida solo el pendiente y omite los demás', $r['estado'] === 200 && datos($r)['validados'] === 1
         && datos($r)['puntos'] === 10 && datos($r)['omitidos'] === 2 && $puntosDe($alumno2) === $antes2 + 10, $r);
     // El aviso al docente sigue solo si quedan otros envíos por validar en el grupo (p. ej. los de demostración)
@@ -209,7 +211,7 @@ try {
     $pdo->exec("UPDATE retos_ahorro SET fecha_limite = DATE_SUB(CURDATE(), INTERVAL 2 DAY) WHERE pkRetoAhorro = {$vencidoId}");
     $mio = miReto($alumno, $vencidoId);
     comprobar('Reto vencido: el alumno lo ve sin poder enviarlo', $mio !== null && $mio['vencido'] === true && $mio['puedeEnviar'] === false);
-    $r = llamar('POST', "/mis-retos/{$vencidoId}/envios", [], $alumno);
+    $r = llamar('POST', "/mis-retos/{$vencidoId}/envios", ['fotoBase64' => FOTO], $alumno);
     comprobar('Enviar después de la fecha límite -> 409', $r['estado'] === 409 && codigo($r) === 'RETO_VENCIDO', $r);
     $r = llamar('PUT', "/retos/{$vencidoId}/fecha-limite", ['fechaLimite' => $hoy], $docente);
     comprobar('Ampliar la fecha límite de uno publicado', $r['estado'] === 200 && datos($r)['reto']['fechaLimite'] === $hoy && miReto($alumno, $vencidoId)['puedeEnviar'] === true, $r);
