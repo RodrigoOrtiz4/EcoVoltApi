@@ -93,7 +93,7 @@ Para comprobarlo: `https://TU-API/api/v1/salud`.
    | `ENCABEZADO_IP` | `X-Real-IP` |
    | `GOOGLE_CLIENTE_WEB` / `GOOGLE_SECRETO_WEB` | Los de Google (si usas Google) |
    | `GOOGLE_URL_REGRESO` | `https://TU-WEB/auth/google/regreso` |
-   | `APP_MOVIL_URL` | Enlace HTTPS al APK firmado (por ejemplo, un *Release* de GitHub). Vacía = «Próximamente» |
+   | `APP_MOVIL_URL` | Vacía si el APK firmado va en el repositorio EcoVoltWeb (`public/descargas/ecovolt.apk`). Solo si está publicado en otro lado: su enlace HTTPS. Sin APK ni enlace, la portada dice «Próximamente» |
    | `APP_MOVIL_VERSION` | La versión del APK, por ejemplo `1.0` |
 
 3. **Generate Domain.** Esa es la dirección de la página.
