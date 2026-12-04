@@ -14,6 +14,7 @@ use App\Http\Controllers\InventarioController;
 use App\Http\Controllers\LecturaCfeController;
 use App\Http\Controllers\MedidorController;
 use App\Http\Controllers\NotificacionController;
+use App\Http\Controllers\RespaldoController;
 use App\Http\Controllers\RecuperacionController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\RetoController;
@@ -38,6 +39,7 @@ use App\Repositories\PdoDispositivoRepository;
 use App\Repositories\PdoCatalogoAccesoRepository;
 use App\Repositories\PdoIntentoAccesoRepository;
 use App\Repositories\PdoNotificacionRepository;
+use App\Repositories\PdoRespaldoRepository;
 use App\Repositories\PdoRecuperacionRepository;
 use App\Repositories\PdoTokenRepository;
 use App\Repositories\PdoUsuarioRepository;
@@ -61,8 +63,10 @@ use App\Services\LimiteAccesoService;
 use App\Services\RecuperacionService;
 use App\Services\ReporteEstadisticasService;
 use App\Services\ReporteService;
+use App\Services\RespaldoService;
 use App\Services\RetoService;
 use App\Services\UsuarioService;
+use App\Support\ArchivosRespaldo;
 use App\Support\Config;
 use App\Support\EnvioPush;
 use App\Support\TokenGoogle;
@@ -97,6 +101,7 @@ final class Contenedor
             ReporteController::class      => new ReporteController($this->reporteService(), new ReporteEstadisticasService(new PdoReporteRepository())),
             AprendizajeController::class  => $this->aprendizajeController(),
             RetoController::class         => new RetoController($this->retoService()),
+            RespaldoController::class     => new RespaldoController($this->respaldoService()),
             InventarioController::class   => new InventarioController(new InventarioService(new PdoInventarioRepository())),
             LecturaCfeController::class   => new LecturaCfeController(
                 new LecturaCfeService(new PdoLecturaCfeRepository()),
@@ -251,6 +256,17 @@ final class Contenedor
     public function fotos(): Fotos
     {
         return $this->unico(Fotos::class, fn () => new Fotos(API_RAIZ . '/storage/app/fotos'));
+    }
+
+    public function respaldoService(): RespaldoService
+    {
+        return $this->unico(RespaldoService::class, fn () => new RespaldoService(
+            new PdoRespaldoRepository(),
+            new ArchivosRespaldo(API_RAIZ . '/storage/app/respaldos', Config::texto('APP_CLAVE', '')),
+            $this->medidorRepository(),
+            $this->notificacionRepository(),
+            $this->fotos()
+        ));
     }
 
     public function medidorRepository(): MedidorRepository

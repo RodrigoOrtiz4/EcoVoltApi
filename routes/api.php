@@ -20,6 +20,7 @@ use App\Http\Controllers\MedidorController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\RecuperacionController;
 use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\RespaldoController;
 use App\Http\Controllers\RetoController;
 use App\Http\Controllers\SaludController;
 use App\Http\Controllers\UsuarioController;
@@ -62,6 +63,10 @@ return static function (Router $r): void {
     $r->post('/usuarios/{id}/rechazar', [UsuarioController::class, 'rechazar'], $admin);
     // El administrador no edita los datos de otras personas ni restablece contraseñas: cada quien
     // edita su perfil y recupera su contraseña con el código por correo o su pregunta de seguridad.
+
+    // Respaldos de la institución: se generan solos cada noche; el admin solo los restaura
+    $r->get('/respaldos', [RespaldoController::class, 'listar'], $admin);
+    $r->post('/respaldos/{id}/restaurar', [RespaldoController::class, 'restaurar'], $admin);
 
     // ------------------------------------------- Análisis (solo lectura, Guía 2.4)
     $r->get('/panel', [AnalisisController::class, 'panel'], ['auth', 'rol:ADMINISTRATIVO,OPERATIVO']);

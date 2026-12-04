@@ -30,4 +30,16 @@ if [ "${INSTALAR_BASE:-si}" = "si" ]; then
     done
 fi
 
+# Tareas programadas (el respaldo de cada noche) en segundo plano; si se detiene, vuelve a arrancar.
+# PROGRAMADOR=no lo desactiva (por ejemplo, si se corre más de una réplica de la API).
+if [ "${PROGRAMADOR:-si}" = "si" ]; then
+    (
+        while true; do
+            php /var/www/html/artisan programador
+            echo "EcoVolt: el programador se detuvo; vuelve a arrancar en 60 s." >&2
+            sleep 60
+        done
+    ) &
+fi
+
 exec "$@"

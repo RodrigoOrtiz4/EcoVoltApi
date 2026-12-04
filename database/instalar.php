@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Uso (desde la carpeta del proyecto):
  *   C:\xampp\php\php.exe database\instalar.php              crea/actualiza la base
  *   C:\xampp\php\php.exe database\instalar.php --reiniciar  BORRA la base y la crea de cero (solo en desarrollo)
- *   php database/instalar.php --vaciar                       BORRA la base y las fotos y la deja vacía, solo con
+ *   php database/instalar.php --vaciar                       BORRA la base, las fotos y los respaldos; la deja vacía, con
  *                                                            tablas y catálogos (también en producción). Pide escribir
  *                                                            el nombre de la base; sin preguntar: --confirmar=NOMBRE
  *
@@ -72,7 +72,7 @@ echo 'Entorno: ' . ($desarrollo ? 'desarrollo' : 'producción')
 if ($vaciar) {
     $fotos = API_RAIZ . '/storage/app/fotos';
     echo "\nATENCIÓN: se borrarán TODOS los datos de la base '{$nombreBd}' (escuelas, cuentas, lecturas, reportes,\n"
-        . "cursos...) y las fotos de {$fotos}. No se puede deshacer.\n";
+        . "cursos...), las fotos de {$fotos} y los respaldos. No se puede deshacer.\n";
     if (!confirmado($argv, $nombreBd)) {
         fwrite(STDERR, "No se borró nada: el nombre no coincide.\n");
         exit(1);
@@ -85,6 +85,8 @@ if ($reiniciar || $vaciar) {
 }
 if ($vaciar) {
     echo '  ' . vaciarCarpeta(API_RAIZ . '/storage/app/fotos') . " fotos borradas.\n";
+    // Los respaldos eran de las instituciones que se acaban de borrar: ya no sirven
+    echo '  ' . vaciarCarpeta(API_RAIZ . '/storage/app/respaldos') . " respaldos borrados.\n";
 }
 
 $raiz = __DIR__;

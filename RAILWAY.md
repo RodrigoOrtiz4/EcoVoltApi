@@ -47,7 +47,7 @@ Tiene que ser **MariaDB**, no MySQL: las migraciones usan instrucciones que MySQ
 ## 2. API (`api`)
 
 1. **New → GitHub Repo → EcoVoltApi**. Renómbralo `api`.
-2. **Settings → Volumes → New Volume** en `/var/www/html/storage/app` (fotos de reportes, lecturas y retos).
+2. **Settings → Volumes → New Volume** en `/var/www/html/storage/app` (fotos de reportes, lecturas y retos, y los respaldos de cada noche).
 3. **Variables:**
 
    | Variable | Valor |
@@ -163,7 +163,20 @@ cd /var/www/html
 php database/instalar.php --vaciar
 ```
 
-Pide escribir el nombre de la base para confirmar. Borra **todos** los datos y las fotos del volumen y deja las tablas con los catálogos, sin ninguna escuela; no se puede deshacer. Después puedes volver a cargar los datos de la UPT (paso 7) o registrar la escuela desde el escritorio.
+Pide escribir el nombre de la base para confirmar. Borra **todos** los datos, las fotos y los respaldos del volumen y deja las tablas con los catálogos, sin ninguna escuela; no se puede deshacer. Después puedes volver a cargar los datos de la UPT (paso 7) o registrar la escuela desde el escritorio.
+
+## 9. Tareas programadas: lecturas faltantes y respaldos de cada noche
+
+No hay que configurar nada. Al arrancar, el contenedor de la API deja corriendo `php artisan programador`:
+
+- **Cada hora** corre `lecturas:recordar`, que avisa (y manda push) al Responsable de lectura y a los administrativos si falta la lectura de inicio o de cierre de la semana. No repite avisos.
+- **Una vez al día,** pasada la medianoche (hora de `ZONA_HORARIA_LOCAL`), guarda un respaldo de cada institución en el volumen (`storage/app/respaldos`) y conserva los últimos 7. Si el contenedor estaba apagado a medianoche, el respaldo se hace en cuanto arranca; un despliegue no lo repite.
+
+- No sirve un servicio cron aparte: en Railway un volumen pertenece a un solo servicio y el cron no podría guardar los archivos donde la API los lee.
+- En **Deployments → View logs** de `api` aparece cada noche `Respaldos generados: N.` Si una institución falla, sus Administrativos reciben un aviso y lo ven en la página **Respaldos** de la web.
+- Los respaldos están firmados con `APP_CLAVE`: **no la cambies**, o los respaldos guardados dejan de poder restaurarse.
+- Con más de una réplica de la API, pon `PROGRAMADOR=no` en todas menos una.
+- Estos respaldos son por escuela y viven en el mismo volumen que la API: no sustituyen una copia de toda la base fuera de Railway (ver «Copias de la base» abajo).
 
 ## Resumen de claves que deben coincidir
 

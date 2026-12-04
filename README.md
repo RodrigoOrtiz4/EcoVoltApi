@@ -338,12 +338,31 @@ Pruebas: `C:\xampp\php\php.exe api\tests\Feature\humo_fase8.php` (22 comprobacio
 
 ### Tarea programada: lecturas faltantes (RF-013)
 
-`php artisan lecturas:recordar` (en `routes/console.php`) avisa al Responsable de lectura y a los administrativos si falta la lectura de inicio (límite martes 12:00) o de cierre (límite viernes 20:00); el margen cubre feriados, porque no siempre se toman en lunes y viernes. Prográmala cada hora en el Programador de tareas de Windows:
+`php artisan lecturas:recordar` (en `routes/console.php`) avisa al Responsable de lectura y a los administrativos si falta la lectura de inicio (límite martes 12:00) o de cierre (límite viernes 20:00); el margen cubre feriados, porque no siempre se toman en lunes y viernes. En Docker (Railway) la corre sola `php artisan programador` cada hora; en Windows, prográmala cada hora en el Programador de tareas:
 
 - Programa: `C:\xampp\php\php.exe`
 - Argumentos: `"C:\xampp\htdocs\EcoVolt\api\artisan" lecturas:recordar`
 
 Pruebas: `C:\xampp\php\php.exe api\tests\Feature\humo_fase4.php` (36 comprobaciones; carga y restaura los datos de demostración).
+
+### Respaldos por institución (fase 14; migración 016)
+
+Cada noche a las 12:00 a. m. (hora local) se guarda un respaldo de los datos de cada institución activa; se conservan los últimos 7. El Administrativo **no genera ni sube** respaldos: solo ve la lista y restaura uno.
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /respaldos` | ADMINISTRATIVO | Respaldos de su institución (`id`, `tipo`, `generadoEn`, `tamanoKb`) y los últimos 10 eventos de la bitácora |
+| `POST /respaldos/{id}/restaurar` | ADMINISTRATIVO | `confirmacion`: el nombre de su institución. Vuelve los datos a ese respaldo |
+
+- **Qué entra:** `app/Support/AlcanceRespaldo.php` clasifica cada tabla: datos de la institución (se respaldan y se reemplazan), sesiones y dispositivos (se borran al restaurar) y compartidas (catálogos, instituciones, migraciones: nunca se tocan). Una tabla nueva debe agregarse ahí; la prueba falla si falta.
+- **Archivos:** `storage/app/respaldos/{institución}/diario_AAAAMMDD-HHMMSS.json.gz` (hora UTC). Son JSON con gzip, **firmados con HMAC-SHA256 usando `APP_CLAVE`**: un archivo alterado o de otro servidor se rechaza. Nunca se ejecuta SQL de un archivo. Si cambia `APP_CLAVE`, los respaldos anteriores dejan de servir.
+- **Al restaurar:** se revisa la confirmación, la firma, que el respaldo sea de su institución y de la misma versión de la base (mismas migraciones) y que su propia cuenta exista en él. Luego se guarda una copia del estado actual (`previo_…`, se conservan 3; sirve para deshacer), se reemplazan los datos en una sola transacción (si algo falla, no cambia nada), se borran las fotos que ya nadie usa y se cierran **todas** las sesiones de la institución.
+- **Si algo falla:** el respaldo nocturno que falla queda en la bitácora y sus Administrativos reciben un aviso (`respaldo_error`, también por push); la restauración que falla responde el motivo y queda en la bitácora. Una restauración correcta avisa a los Administrativos (`respaldo_restaurado`).
+- **Programarlo:** `php artisan respaldos:generar` (o `respaldos:generar 3` para una sola institución). En Docker (Railway) no hay que hacer nada: `docker/iniciar.sh` arranca `php artisan programador`, que lo corre una vez al día pasada la medianoche. En Windows, en el Programador de tareas, diario a las 12:00 a. m.:
+  - Programa: `C:\xampp\php\php.exe`
+  - Argumentos: `"C:\xampp\htdocs\EcoVolt\api\artisan" respaldos:generar`
+
+Pruebas: `C:\xampp\php\php.exe api\tests\Feature\humo_fase14.php` (33 comprobaciones). **Restaura datos de verdad** (y deja todo como estaba): antes, conviene un `mysqldump` de la base local.
 
 ## Pruebas
 
